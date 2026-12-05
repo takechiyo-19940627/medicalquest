@@ -1,4 +1,4 @@
-.PHONY: up down build run test lint generate migrate-dev migrate-prod
+.PHONY: up down build run test lint generate tokens migrate-dev migrate-prod
 
 # Docker related commands
 up:
@@ -9,6 +9,10 @@ down:
 
 build:
 	docker-compose build
+
+# Design token commands
+tokens:
+	go generate ./cmd/cli/ui
 
 # Database migration commands
 migrate-hash:

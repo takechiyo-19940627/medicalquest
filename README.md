@@ -71,6 +71,9 @@ golangci-lint run ./...
 # Ent コード生成
 ./scripts/generate-ent.sh
 
+# デザイントークンから Go 定数を再生成
+make tokens
+
 # マイグレーション関連
 make migrate-apply  # マイグレーション適用
 make migrate-status # マイグレーション状態確認
@@ -83,8 +86,11 @@ make migrate-diff MIGRATION_NAME=name  # 差分マイグレーション作成
 .
 ├── cmd/                 # アプリケーションのエントリーポイント
 │   ├── api/             # API サーバー
-│   └── cli/             # CLIアプリケーション
+│   ├── cli/             # CLIアプリケーション
+│   │   └── ui/          # CLIの出力部品(デザインシステム)
+│   └── tokengen/        # デザイントークンからGo定数を生成するツール
 ├── config/              # 設定
+├── design/              # デザインシステム(トークン定義・利用ルール)
 ├── domain/              # ドメイン層
 │   ├── entity/          # エンティティ
 │   └── repository/      # リポジトリインターフェース
@@ -190,6 +196,11 @@ ID: abcd-1234-efgh-5678
 タイトル: 心臓の解剖学
 内容: 心臓の弁は全部で何枚ありますか？
 ```
+
+#### 出力のデザイン
+
+CLI の色・記号・表の体裁は [デザインシステム](design/README.md) で一元管理しています。
+色は端末に出力するときだけ付き、パイプ出力時や `NO_COLOR` 設定時は付きません。
 
 #### Docker での実行
 

@@ -1,10 +1,11 @@
 package main
 
 import (
-    "fmt"
     "os"
 
     "github.com/spf13/cobra"
+
+    "github.com/takechiyo-19940627/medicalquest/cmd/cli/ui"
 )
 
 var (
@@ -16,6 +17,8 @@ func main() {
         Use:   "medicalquest-cli",
         Short: "MedicalQuest CLI - APIからクイズデータを取得して表示",
         Long:  `MedicalQuest CLIはAPIサーバーからクイズの質問と選択肢を取得して表示するツールです。`,
+        // エラーは ui.Printer で1回だけ表示する(cobra 既定の出力と重複させない)
+        SilenceErrors: true,
     }
 
     // グローバルフラグ
@@ -26,7 +29,7 @@ func main() {
     rootCmd.AddCommand(getCmd())
 
     if err := rootCmd.Execute(); err != nil {
-        fmt.Fprintln(os.Stderr, err)
+        ui.NewPrinter(os.Stderr).Error(err)
         os.Exit(1)
     }
 }

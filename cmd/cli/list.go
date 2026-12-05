@@ -3,9 +3,10 @@ package main
 import (
     "fmt"
     "os"
-    "text/tabwriter"
 
     "github.com/spf13/cobra"
+
+    "github.com/takechiyo-19940627/medicalquest/cmd/cli/ui"
 )
 
 // listコマンド - 質問一覧を取得して表示
@@ -29,32 +30,25 @@ func runList(cmd *cobra.Command, args []string) error {
         return fmt.Errorf("質問一覧の取得に失敗しました: %w", err)
     }
 
+    p := ui.NewPrinter(os.Stdout)
+
     if len(questions) == 0 {
-        fmt.Println("質問が見つかりませんでした。")
+        p.Message("質問が見つかりませんでした。")
         return nil
     }
 
-    // テーブル形式で表示
-    w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-    fmt.Fprintln(w, "UID\t参照コード\tタイトル\t内容")
-    fmt.Fprintln(w, "---\t--------\t------\t----")
-
+    rows := make([][]ui.Cell, 0, len(questions))
     for _, q := range questions {
-        // 長い文字列は切り詰める
-        content := q.Content
-        if len(content) > 50 {
-            content = content[:47] + "..."
-        }
-        
-        fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", 
-            q.UID, 
-            q.ReferenceCode, 
-            q.Title, 
-            content)
+        rows = append(rows, []ui.Cell{
+            ui.Text(q.UID),
+            ui.Styled(q.ReferenceCode, ui.StyleReference),
+            ui.Text(q.Title),
+            ui.Text(ui.Truncate(q.Content, ui.SizeContentTruncateWidth)),
+        })
     }
 
-    w.Flush()
-    fmt.Printf("\n合計: %d 件の質問\n", len(questions))
+    p.Table([]string{"UID", "参照コード", "タイトル", "内容"}, rows)
+    p.Note("合計: %d 件の質問", len(questions))
 
     return nil
 }
