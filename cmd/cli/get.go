@@ -3,9 +3,11 @@ package main
 import (
     "fmt"
     "os"
-    "text/tabwriter"
+    "strconv"
 
     "github.com/spf13/cobra"
+
+    "github.com/takechiyo-19940627/medicalquest/cmd/cli/ui"
 )
 
 // getコマンド - 特定の質問と選択肢を表示
@@ -31,42 +33,34 @@ func runGet(cmd *cobra.Command, args []string) error {
         return fmt.Errorf("質問の取得に失敗しました: %w", err)
     }
 
-    // 質問情報を表示
-    fmt.Println("==============================")
-    fmt.Println("質問情報")
-    fmt.Println("==============================")
-    fmt.Printf("UID:         %s\n", question.UID)
-    fmt.Printf("参照コード:   %s\n", question.ReferenceCode)
-    fmt.Printf("タイトル:     %s\n", question.Title)
-    fmt.Printf("内容:        %s\n", question.Content)
+    p := ui.NewPrinter(os.Stdout)
 
-    // 選択肢を表示
-    if len(question.Choices) > 0 {
-        fmt.Println("\n==============================")
-        fmt.Println("選択肢")
-        fmt.Println("==============================")
+    p.Section("質問情報")
+    p.KeyValues([]ui.KeyValue{
+        {Label: "UID", Value: ui.Text(question.UID)},
+        {Label: "参照コード", Value: ui.Styled(question.ReferenceCode, ui.StyleReference)},
+        {Label: "タイトル", Value: ui.Text(question.Title)},
+        {Label: "内容", Value: ui.Text(question.Content)},
+    })
 
-        w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-        fmt.Fprintln(w, "番号\tUID\t内容\t正解")
-        fmt.Fprintln(w, "----\t---\t----\t----")
-
-        for i, choice := range question.Choices {
-            correct := "×"
-            if choice.IsCorrect {
-                correct = "○"
-            }
-            fmt.Fprintf(w, "%d\t%s\t%s\t%s\n", 
-                i+1, 
-                choice.UID, 
-                choice.Content, 
-                correct)
-        }
-        w.Flush()
-
-        fmt.Printf("\n選択肢数: %d\n", len(question.Choices))
-    } else {
-        fmt.Println("\nこの質問には選択肢がありません。")
+    if len(question.Choices) == 0 {
+        p.Note("この質問には選択肢がありません。")
+        return nil
     }
+
+    rows := make([][]ui.Cell, 0, len(question.Choices))
+    for i, choice := range question.Choices {
+        rows = append(rows, []ui.Cell{
+            ui.Text(strconv.Itoa(i + 1)),
+            ui.Text(choice.UID),
+            ui.Text(choice.Content),
+            ui.StatusMark(choice.IsCorrect),
+        })
+    }
+
+    p.Section("選択肢")
+    p.Table([]string{"番号", "UID", "内容", "正解"}, rows)
+    p.Note("選択肢数: %d", len(question.Choices))
 
     return nil
 }
