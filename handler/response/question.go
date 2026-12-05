@@ -15,21 +15,18 @@ type QuestionItem struct {
 	Content       string `json:"content"`
 }
 
+// NewQuestionResponse は問題一覧のレスポンスを生成する
+// 0件の場合も JSON が {"data": []} となるよう、空スライス(非 nil)を返す
 func NewQuestionResponse(questions []dto.QuestionResult) QuestionsResponse {
-	if len(questions) == 0 {
-		return QuestionsResponse{}
-	}
-
-	items := make([]QuestionItem, len(questions))
+	items := make([]QuestionItem, 0, len(questions))
 
 	for _, q := range questions {
-		item := QuestionItem{
+		items = append(items, QuestionItem{
 			UID:           q.UID,
 			ReferenceCode: q.ReferenceCode,
 			Title:         q.Title,
 			Content:       q.Content,
-		}
-		items = append(items, item)
+		})
 	}
 
 	return QuestionsResponse{
